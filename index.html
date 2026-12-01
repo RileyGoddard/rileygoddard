@@ -485,11 +485,12 @@ function animateTo(mutate){
 
 /* ---- navigation ---- */
 const SLUG = { foreshore:"on-the-foreshore", townie:"townie", names4ke:"names4ke", otherworldly:"the-otherworldly" };   // each project has its own address: /on-the-foreshore/ , /townie/ ...
+const ROOT = document.baseURI;   // site root, captured before any pushState (baseURI follows the address bar when there is no <base>)
 let hashGuard = false;
 function setRoute(view){
   const slug = view === "project" ? SLUG[P[S.cur].id] : view === "story" ? "story" : "";
   document.title = view === "project" ? P[S.cur].name + " \u2014 Riley Goddard" : view === "story" ? "Story \u2014 Riley Goddard" : "Riley Goddard";
-  try { history.pushState(null, "", new URL(slug ? slug + "/" : "", document.baseURI)); }           // real URL where the host allows it
+  try { history.pushState(null, "", new URL(slug ? slug + "/" : "", ROOT)); }           // real URL where the host allows it
   catch (e) { try { hashGuard = true; location.hash = slug; setTimeout(() => hashGuard = false, 0); } catch (e2) { hashGuard = false; } }   // #hash in preview frames / local files
 }
 function nav(view, i, j){
