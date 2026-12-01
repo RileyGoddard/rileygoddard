@@ -484,25 +484,37 @@ function animateTo(mutate){
 }
 
 /* ---- navigation ---- */
+const SLUG = { foreshore:"on-the-foreshore", townie:"townie", names4ke:"names4ke", otherworldly:"the-otherworldly" };   // each project has its own address: /on-the-foreshore/ , /townie/ ...
 let hashGuard = false;
-function setHash(h){ try { hashGuard = true; location.hash = h; setTimeout(() => hashGuard = false, 0); } catch (e) { hashGuard = false; } }
+function setRoute(view){
+  const slug = view === "project" ? SLUG[P[S.cur].id] : view === "story" ? "story" : "";
+  document.title = view === "project" ? P[S.cur].name + " \u2014 Riley Goddard" : view === "story" ? "Story \u2014 Riley Goddard" : "Riley Goddard";
+  try { history.pushState(null, "", new URL(slug ? slug + "/" : "", document.baseURI)); }           // real URL where the host allows it
+  catch (e) { try { hashGuard = true; location.hash = slug; setTimeout(() => hashGuard = false, 0); } catch (e2) { hashGuard = false; } }   // #hash in preview frames / local files
+}
 function nav(view, i, j){
   if (view === S.view && (view !== "project" || i === S.cur)) { if (view === "project" && j != null) { S.img = j; apply(); } return; }
   animateTo(() => { S.view = view; if (i != null) S.cur = i; if (j != null) S.img = j; apply(); });
   collapse();
-  setHash(view === "project" ? P[S.cur].id : view === "story" ? "story" : "");
+  setRoute(view);
+}
+function currentSlug(){
+  const last = location.pathname.split("/").filter(Boolean).pop() || "";
+  return (last === "story" || Object.values(SLUG).includes(last)) ? last : location.hash.slice(1);
 }
 function route(animated){
-  const h = location.hash.slice(1), i = P.findIndex(p => p.id === h);
+  const h = currentSlug(), i = P.findIndex(p => p.id === h || SLUG[p.id] === h);
   const view = h === "story" ? "story" : i > -1 ? "project" : "home";
   const go = () => { S.view = view; if (i > -1) { S.cur = i; S.img = 0; } apply(); };
+  document.title = view === "project" ? P[i].name + " \u2014 Riley Goddard" : view === "story" ? "Story \u2014 Riley Goddard" : "Riley Goddard";
   animated ? animateTo(go) : go(); collapse();
 }
 addEventListener("hashchange", () => { if (!hashGuard) route(true); });
+addEventListener("popstate", () => route(true));   // browser Back / Forward between pages
 /* Back (and the name link) return to a fresh landing page: filters cleared, panels closed, first image */
 function resetHome(){
   animateTo(() => { S.view = "home"; S.active.clear(); S.img = 0; apply(); });
-  collapse(); setHash("");
+  collapse(); setRoute("home");
 }
 $("#back").onclick = resetHome;   // the name in the blurb stays underlined but is not a link
 $("#homeBtn").tabIndex = -1;
@@ -546,9 +558,9 @@ addEventListener("keydown", e => {
   if (S.view === "project" && e.key === "ArrowLeft") step(-1);
 });
 
-/* the 24-tile page is always the landing page, even if the link carries an old #hash */
-apply(); collapse();
-if (location.hash) setHash("");
+/* open straight onto the page the address points to (home, a project, or Story) */
+apply(); collapse(); route(false);
+document.title = S.view === "project" ? P[S.cur].name + " \u2014 Riley Goddard" : S.view === "story" ? "Story \u2014 Riley Goddard" : "Riley Goddard";
 
 /* email: click opens your mail app, double-click copies the address */
 (() => {
